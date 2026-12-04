@@ -1,0 +1,7 @@
+# Copiez ce fichier en terraform.tfvars puis adaptez les valeurs si nécessaire.
+aws_region           = "eu-west-3"
+localstack_endpoint  = "http://localhost:4566"
+
+# Les chemins sont relatifs au dossier infra/.
+create_order_zip_path  = "../create-order/create-order.zip"
+process_order_zip_path = "../process-order-lambda.zip"
