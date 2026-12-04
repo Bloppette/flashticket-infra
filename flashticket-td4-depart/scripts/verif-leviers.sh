@@ -6,10 +6,20 @@
 #   DUREE    durée de la charge k6 (défaut : 3m)
 # Écrit mesures/verif-<libellé>.txt : à citer dans REPORT-j4.md.
 set -uo pipefail
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+TD_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
+PROJECT_ROOT="${PROJECT_ROOT:-$(pwd)}"
+cd "$PROJECT_ROOT"
 # --endpoint-url explicite : la CLI v1 (pipx install awscli) ignore AWS_ENDPOINT_URL pour SQS.
 AWS="${AWS_CMD:-aws --endpoint-url ${AWS_ENDPOINT_URL:-}}"
 : "${AWS_ENDPOINT_URL:?AWS_ENDPOINT_URL absent : source .env.example (LocalStack, ex. http://localhost:4566)}"
 : "${URL:?URL absente : export URL=<Function URL de create-order>}"
+CREATE_ORDER_FUNCTION="${CREATE_ORDER_FUNCTION:-flashticket-create-order}"
+PROCESS_ORDER_FUNCTION="${PROCESS_ORDER_FUNCTION:-flashticket-process-order}"
+ORDERS_TABLE="${ORDERS_TABLE:-flashticket-orders}"
+ORDERS_QUEUE_NAME="${ORDERS_QUEUE_NAME:-flashticket-orders}"
+ORDERS_DLQ_NAME="${ORDERS_DLQ_NAME:-flashticket-orders-dlq}"
+export CREATE_ORDER_FUNCTION PROCESS_ORDER_FUNCTION ORDERS_TABLE ORDERS_QUEUE_NAME ORDERS_DLQ_NAME
 label="${1:-apres-leviers}"
 mkdir -p mesures
 out="mesures/verif-$label.txt"
@@ -18,7 +28,7 @@ exec > >(tee "$out") 2>&1
 echo "== Vérification « $label » : $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 echo; echo "== 1. Configuration appliquée"
-for fn in create-order process-order; do
+for fn in "$CREATE_ORDER_FUNCTION" "$PROCESS_ORDER_FUNCTION"; do
   mem=$($AWS lambda get-function-configuration --function-name "$fn" --query MemorySize --output text 2>/dev/null || echo "?")
   echo "fonction $fn : mémoire $mem Mo"
 done
@@ -32,12 +42,12 @@ for t in $($AWS dynamodb list-tables --query TableNames --output text 2>/dev/nul
 done
 
 echo; echo "== 2. Charge de ${DUREE:-3m} face aux SLO (p95 < 500 ms, erreurs < 0,1 %)"
-k6 run --quiet -e URL="$URL" -e DUREE="${DUREE:-3m}" loadtest/k6-leviers.js
+k6 run --quiet -e URL="$URL" -e DUREE="${DUREE:-3m}" "$TD_ROOT/loadtest/k6-leviers.js"
 k6_rc=$?
 
 echo; echo "== 3. Fraîcheur du traitement : file vidée 60 s après la charge ?"
 sleep 60
-qurl=$($AWS sqs get-queue-url --queue-name flashticket-orders --query QueueUrl --output text 2>/dev/null || true)
+qurl=$($AWS sqs get-queue-url --queue-name "$ORDERS_QUEUE_NAME" --query QueueUrl --output text 2>/dev/null || true)
 if [ -n "$qurl" ]; then
   n=$($AWS sqs get-queue-attributes --queue-url "$qurl" --attribute-names ApproximateNumberOfMessages \
     --query Attributes.ApproximateNumberOfMessages --output text)
@@ -48,7 +58,8 @@ else
 fi
 
 echo; echo "== 4. make smoke"
-make smoke
+export FUNCTION_URL="${URL}"
+make -C "$PROJECT_ROOT" smoke
 smoke_rc=$?
 
 echo; echo "== Verdict"

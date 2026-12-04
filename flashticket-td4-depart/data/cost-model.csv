@@ -1,23 +1,25 @@
 architecture,composant,service,unite_de_facturation,quantite_mois_type,hypotheses,prix_unitaire,devise,source_prix,date_releve
-flashticket,create-order,Fonction (FaaS),invocations,50000,"1 invocation par commande ; 1 événement/mois, 10 min de pic à 5 000 commandes/min",,,,
-flashticket,create-order,Fonction (FaaS),Go-secondes (mémoire x durée facturée),,mémoire et durée à tirer de mesures-fonctions.csv (512 Mo de départ),,,,
-flashticket,process-order,Fonction (FaaS),invocations,5000,lots de 10 messages,,,,
-flashticket,process-order,Fonction (FaaS),Go-secondes (mémoire x durée facturée),,mémoire et durée à tirer de mesures-fonctions.csv (512 Mo de départ),,,,
-flashticket,file de commandes,File de messages,millions de requêtes,0.15,"3 requêtes par message (envoi, réception en lot, suppression), 50 000 messages",,,,
-flashticket,table orders,Base clé-valeur,unités d'écriture,150000,"3 écritures par commande (commande, réservation de clé, marquage DONE)",,,,
-flashticket,table orders,Base clé-valeur,unités de lecture,50000,1 lecture par commande,,,,
-flashticket,stockage tables,Base clé-valeur,Go-mois,1,commandes et clés d'idempotence (TTL 24 h),,,,
-flashticket,flux de ventes,Flux d'événements,heures de partition,720,"1 partition, toute l'année : poser la question de l'échelle à zéro",,,,
-flashticket,flux de ventes,Flux d'événements,unités de charge utile,50000,1 événement OrderConfirmed par commande,,,,
-flashticket,ticketpdf,Machine virtuelle,heures d'instance,720,1 instance 2 vCPU / 4 Go allumée en permanence ; levier : spot ou arrêt hors événement,,,,
-flashticket,journaux,Journalisation,Go ingérés,5,5 Go/mois,,,,
-flashticket,journaux,Journalisation,Go-mois stockés,15,rétention 90 jours ; levier : réduire la rétention,,,,
-flashticket,environnement de dev,Machines virtuelles,heures d'instance,720,1 instance allumée 24 h/24 ; levier : planification (heures ouvrées),,,,
-flashticket,sortie réseau,Transfert de données,Go sortants,10,billets PDF téléchargés,,,,
-toujours-allumee,serveurs d'application,Machines virtuelles,heures d'instance,2160,"3 instances dimensionnées pour le pic (4 vCPU / 8 Go), allumées 24 h/24",,,,
-toujours-allumee,répartiteur de charge,Réseau,heures,720,1 répartiteur,,,,
-toujours-allumee,base relationnelle,Base managée,heures d'instance,1440,"2 instances (principale + réplique), dimensionnées pour le pic",,,,
-toujours-allumee,stockage base,Base managée,Go-mois,100,,,,,
-toujours-allumee,ticketpdf,Machine virtuelle,heures d'instance,720,identique à FlashTicket,,,,
-toujours-allumee,journaux,Journalisation,Go ingérés,5,,,,,
-toujours-allumee,sortie réseau,Transfert de données,Go sortants,10,,,,,
+flashticket,create-order,Fonction (FaaS),invocations,50000,"1 invocation par commande ; AWS us-east-1 ; tarif catalogue avant gratuités",0.0000002,USD,https://aws.amazon.com/lambda/pricing/,2026-12-04
+flashticket,create-order,Fonction (FaaS),Go-secondes (mémoire x durée facturée),2620.75,"512 Mo ; moyenne de 100 durées facturées du jeu simulé ; 50 000 invocations ; AWS us-east-1",0.0000166667,USD,https://aws.amazon.com/lambda/pricing/,2026-12-04
+flashticket,process-order,Fonction (FaaS),invocations,5000,"Lots de 10 messages ; AWS us-east-1 ; tarif catalogue avant gratuités",0.0000002,USD,https://aws.amazon.com/lambda/pricing/,2026-12-04
+flashticket,process-order,Fonction (FaaS),Go-secondes (mémoire x durée facturée),542.225,"512 Mo ; moyenne de 100 durées facturées du jeu simulé ; 5 000 invocations ; AWS us-east-1",0.0000166667,USD,https://aws.amazon.com/lambda/pricing/,2026-12-04
+flashticket,file de commandes,File de messages,millions de requêtes,0.15,"3 requêtes par message (envoi réception en lot suppression) ; 50 000 messages ; file Standard ; AWS us-east-1 ; tarif catalogue avant gratuités",0.40,USD,https://aws.amazon.com/sqs/pricing/,2026-12-04
+flashticket,table orders,Base clé-valeur,unités d'écriture,150000,"3 écritures par commande ; 1 unité par écriture ; hypothèse éléments <= 1 Ko ; DynamoDB à la demande Standard",0.000000625,USD,https://aws.amazon.com/dynamodb/pricing/,2026-12-04
+flashticket,table orders,Base clé-valeur,unités de lecture,50000,"1 lecture par commande ; 1 unité par lecture ; hypothèse lecture éventuellement cohérente <= 4 Ko ; DynamoDB à la demande Standard",0.000000125,USD,https://aws.amazon.com/dynamodb/pricing/,2026-12-04
+flashticket,stockage tables,Base clé-valeur,Go-mois,1,"Commandes et clés d'idempotence ; TTL 24 h ; classe Standard",0.25,USD,https://aws.amazon.com/dynamodb/pricing/,2026-12-04
+flashticket,flux de ventes,Flux d'événements,heures de partition,720,"1 shard provisionné toute l'année ; tarif de référence US East ; pas de scale-to-zero inclus",0.015,USD,https://aws.amazon.com/kinesis/data-streams/pricing/,2026-12-04
+flashticket,flux de ventes,Flux d'événements,unités de charge utile,50000,"1 PUT par OrderConfirmed ; hypothèse événement <= 25 Ko ; tarif par million d'unités",0.000000014,USD,https://aws.amazon.com/kinesis/data-streams/pricing/,2026-12-04
+flashticket,ticketpdf,Machine virtuelle,heures d'instance,720,"Instance proxy EC2 c7g.large Linux 2 vCPU / 4 Gio ; On-Demand ; us-east-1 ; EBS non inclus",0.0725,USD,https://www.doit.com/compute/compute/aws/us-east-1/c7g.large,2026-12-04
+flashticket,journaux,Journalisation,Go ingérés,5,"5 Go/mois ; CloudWatch Logs Standard ; avant crédits et gratuités",0.50,USD,https://aws.amazon.com/cloudwatch/pricing/,2026-12-04
+flashticket,journaux,Journalisation,Go-mois stockés,15,"Rétention 90 jours ; CloudWatch Logs Standard",0.03,USD,https://aws.amazon.com/cloudwatch/pricing/,2026-12-04
+flashticket,environnement de dev,Machines virtuelles,heures d'instance,720,"Proxy c7g.large Linux 2 vCPU / 4 Gio faute de type indiqué ; On-Demand ; us-east-1 ; EBS non inclus",0.0725,USD,https://www.doit.com/compute/compute/aws/us-east-1/c7g.large,2026-12-04
+flashticket,sortie réseau,Transfert de données,Go sortants,10,"Transfert vers Internet ; tarif catalogue avant allocation gratuite de 100 Go/mois ; AWS us-east-1",0.09,USD,https://aws.amazon.com/ec2/pricing/on-demand/,2026-12-04
+toujours-allumee,serveurs d'application,Machines virtuelles,heures d'instance,2160,"3 instances c7g.xlarge Linux 4 vCPU / 8 Gio ; On-Demand ; us-east-1 ; EBS non inclus",0.145,USD,https://www.doit.com/compute/spot/us-east-1/c7g.xlarge,2026-12-04
+toujours-allumee,répartiteur de charge,Réseau,heures,720,"1 Application Load Balancer ; frais horaires de base ; us-east-1 ; hors LCU",0.0225,USD,https://aws.amazon.com/elasticloadbalancing/pricing/,2026-12-04
+toujours-allumee,répartiteur de charge,Réseau,heures LCU,720,"Hypothèse de calcul : 1 LCU consommée par heure ; coût variable estimatif ; us-east-1",0.008,USD,https://aws.amazon.com/elasticloadbalancing/pricing/,2026-12-04
+toujours-allumee,base relationnelle,Base managée,heures d'instance,1440,"Proxy PostgreSQL RDS db.m7g.large Single-AZ 2 vCPU / 8 Gio ; 2 instances ; On-Demand ; us-east-1",0.168,USD,https://cloud-credits.org/prices/rds,2026-12-04
+toujours-allumee,stockage base,Base managée,Go-mois,100,"RDS gp3 Single-AZ ; quantité telle que fournie pour la paire primaire/réplique ; IOPS additionnelles exclues",0.115,USD,https://aws.amazon.com/rds/pricing/,2026-12-04
+toujours-allumee,ticketpdf,Machine virtuelle,heures d'instance,720,"Même hypothèse que FlashTicket : EC2 c7g.large Linux 2 vCPU / 4 Gio ; us-east-1",0.0725,USD,https://www.doit.com/compute/compute/aws/us-east-1/c7g.large,2026-12-04
+toujours-allumee,journaux,Journalisation,Go ingérés,5,"Même volume que FlashTicket ; CloudWatch Logs Standard ; avant crédits et gratuités",0.50,USD,https://aws.amazon.com/cloudwatch/pricing/,2026-12-04
+toujours-allumee,journaux,Journalisation,Go-mois stockés,15,"Hypothèse identique à FlashTicket : rétention 90 jours ; CloudWatch Logs Standard",0.03,USD,https://aws.amazon.com/cloudwatch/pricing/,2026-12-04
+toujours-allumee,sortie réseau,Transfert de données,Go sortants,10,"Transfert vers Internet ; tarif catalogue avant allocation gratuite de 100 Go/mois ; AWS us-east-1",0.09,USD,https://aws.amazon.com/ec2/pricing/on-demand/,2026-12-04
